@@ -15,12 +15,17 @@ namespace Manticoresearch\Buddy\Core\Process;
 use Exception;
 use Manticoresearch\Buddy\Core\Tool\Buddy;
 use Manticoresearch\Buddy\Core\Tool\Strings;
+use Swoole\Event;
 use Swoole\Process as SwooleProcess;
+use Swoole\Timer;
 
 /** @package Manticoresearch\Buddy\Core\Process */
 final class Process {
 	/** @var array<string,Worker> $workers */
 	protected array $workers = [];
+
+	/** @var array<array{0:callable,1:int}> $tickers Periodic jobs [fn, seconds] of the processor */
+	private array $tickers = [];
 
 	/**
 	 * @param SwooleProcess $process
@@ -142,22 +147,37 @@ final class Process {
 				$name = Buddy::getProcessName(Strings::classNameToIdentifier($processor::class));
 				swoole_set_process_name($name);
 				chdir(sys_get_temp_dir());
-				/** @phpstan-ignore-next-line */
-				while (true) {
-					$reader = ProcessReader::read($worker);
-					foreach ($reader as $msg) {
-						/** @var string $msg */
-						$fn = $processor->parseMessage($msg);
-						if (!$fn) {
-							continue;
+				// Swoole runs event and timer callbacks as coroutines by default; keep
+				// them sequential, so a command never interleaves with a ticker
+				// suspended on a daemon request
+				swoole_async_set(['enable_coroutine' => false]);
+				Event::add(
+					$worker->pipe, static function () use ($worker, $processor) {
+						foreach (ProcessReader::read($worker) as $msg) {
+							/** @var string $msg */
+							$fn = $processor->parseMessage($msg);
+							if (!$fn) {
+								continue;
+							}
+							$fn();
 						}
-						$fn();
 					}
-					usleep(100);
-				}
+				);
+				self::startTickers($worker, $processor);
+				Event::wait();
 			}, true, 2
 		);
 		return new static($process);
+	}
+
+	/**
+	 * Set the tickers the processor process runs on its own timers once it starts
+	 * @param array<array{0:callable,1:int}> $tickers
+	 * @return static
+	 */
+	public function setTickers(array $tickers): static {
+		$this->tickers = $tickers;
+		return $this;
 	}
 
 	/**
@@ -193,5 +213,36 @@ final class Process {
 		$message = ProcessReader::packMessage([$method, $args]);
 		$this->process->write($message);
 		return $this;
+	}
+
+	/**
+	 * Run every ticker of the processor on a timer inside its process, so
+	 * periodic work never travels through the pipe. A slow run only delays
+	 * the next one, missed ticks are skipped, and paused processors skip all.
+	 * @param SwooleProcess $worker
+	 * @param BaseProcessor $processor
+	 * @return void
+	 */
+	private static function startTickers(SwooleProcess $worker, BaseProcessor $processor): void {
+		$parentPid = posix_getppid();
+		foreach ($processor->getProcess()->tickers as [$fn, $period]) {
+			Timer::tick(
+				$period * 1000,
+				static function () use ($worker, $processor, $parentPid, $fn) {
+					// Sibling processes keep the pipe open, so a lost supervisor shows
+					// only as a new parent pid; an orphan must not keep doing the
+					// periodic work next to the process that replaces it
+					if (posix_getppid() !== $parentPid) {
+						$worker->exit(0);
+					}
+
+					if ($processor->isPaused()) {
+						return;
+					}
+
+					$fn();
+				}
+			);
+		}
 	}
 }
