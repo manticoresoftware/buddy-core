@@ -38,7 +38,7 @@ abstract class BaseProcessor {
 
 	/**
 	 * Initialization step in case if it's required to run once on Buddy start.
-	 * It returns timers to register.
+	 * It returns tickers [fn, seconds] that run periodically inside the processor process.
 	 * We should not invoke anything that must be invoked inside a coroutine here.
 	 * All initialization should be done in a lazy load approach inside the forked process.
 	 * @return array<array{0:callable,1:int}>
@@ -85,6 +85,14 @@ abstract class BaseProcessor {
 		}
 
 		return fn() => $this->$method(...$args);
+	}
+
+	/**
+	 * Whether the process is suspended, so its messages and tickers are skipped
+	 * @return bool
+	 */
+	public function isPaused(): bool {
+		return $this->isPaused;
 	}
 
 	/**
