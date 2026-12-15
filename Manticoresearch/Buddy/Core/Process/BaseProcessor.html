@@ -210,6 +210,16 @@ and the process is not yet paused. When paused, do nothing.</p></p>             
             </div>
                     <div class="row">
                 <div class="col-md-2 type">
+                    bool
+                </div>
+                <div class="col-md-8">
+                    <a href="#method_isPaused">isPaused</a>()
+        
+                                            <p><p>Whether the process is suspended, so its messages and tickers are skipped</p></p>                </div>
+                <div class="col-md-2"></div>
+            </div>
+                    <div class="row">
+                <div class="col-md-2 type">
                     <a href="../../../../Manticoresearch/Buddy/Core/Process/BaseProcessor.html"><abbr title="Manticoresearch\Buddy\Core\Process\BaseProcessor">BaseProcessor</abbr></a>
                 </div>
                 <div class="col-md-8">
@@ -346,7 +356,7 @@ Reserved events: pause, resume</p></p>                </div>
             
 
         <div class="method-description">
-                            <p><p>Initialization step in case if it's required to run once on Buddy start.</p></p>                <p><p>It returns timers to register.
+                            <p><p>Initialization step in case if it's required to run once on Buddy start.</p></p>                <p><p>It returns tickers [fn, seconds] that run periodically inside the processor process.
 We should not invoke anything that must be invoked inside a coroutine here.
 All initialization should be done in a lazy load approach inside the forked process.</p></p>        
         </div>
@@ -480,8 +490,41 @@ and the process is not yet paused. When paused, do nothing.</p></p>
 
             </div>
                     <div class="method-item">
-                    <h3 id="method_resume">
+                    <h3 id="method_isPaused">
         <div class="location">at line 94</div>
+        <code>                    bool
+    <strong>isPaused</strong>()
+        </code>
+    </h3>
+    <div class="details">    
+            
+    
+            
+
+        <div class="method-description">
+                            <p><p>Whether the process is suspended, so its messages and tickers are skipped</p></p>                        
+        </div>
+        <div class="tags">
+            
+                            <h4>Return Value</h4>
+
+                    <table class="table table-condensed">
+        <tr>
+            <td>bool</td>
+            <td></td>
+        </tr>
+    </table>
+
+            
+            
+            
+                    </div>
+    </div>
+
+            </div>
+                    <div class="method-item">
+                    <h3 id="method_resume">
+        <div class="location">at line 102</div>
         <code>                    <a href="../../../../Manticoresearch/Buddy/Core/Process/BaseProcessor.html"><abbr title="Manticoresearch\Buddy\Core\Process\BaseProcessor">BaseProcessor</abbr></a>
     <strong>resume</strong>()
         </code>
@@ -514,7 +557,7 @@ and the process is not yet paused. When paused, do nothing.</p></p>
             </div>
                     <div class="method-item">
                     <h3 id="method_shutdown">
-        <div class="location">at line 103</div>
+        <div class="location">at line 111</div>
         <code>                    void
     <strong>shutdown</strong>()
         </code>
@@ -547,7 +590,7 @@ and the process is not yet paused. When paused, do nothing.</p></p>
             </div>
                     <div class="method-item">
                     <h3 id="method_addTicker">
-        <div class="location">at line 116</div>
+        <div class="location">at line 124</div>
         <code>                    int
     <strong>addTicker</strong>(callable $fn, int $period = 1)
         </code>
@@ -596,7 +639,7 @@ that return true to remove and false when keep going.</p></p>
             </div>
                     <div class="method-item">
                     <h3 id="method_execute">
-        <div class="location">at line 138</div>
+        <div class="location">at line 146</div>
         <code>                    <a href="../../../../Manticoresearch/Buddy/Core/Process/BaseProcessor.html"><abbr title="Manticoresearch\Buddy\Core\Process\BaseProcessor">BaseProcessor</abbr></a>
     <strong>execute</strong>(string $method, array $args = [])
         </code>
@@ -645,7 +688,7 @@ Reserved events: pause, resume</p></p>
             </div>
                     <div class="method-item">
                     <h3 id="method_getProcess">
-        <div class="location">at line 147</div>
+        <div class="location">at line 155</div>
         <code>                    <a href="../../../../Manticoresearch/Buddy/Core/Process/Process.html"><abbr title="Manticoresearch\Buddy\Core\Process\Process">Process</abbr></a>
     <strong>getProcess</strong>()
         </code>

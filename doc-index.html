@@ -580,7 +580,9 @@ check has already passed. The probe never modifies anything.</p></dd><dt>$<a hre
 <abbr title="Manticoresearch\Buddy\Core\Plugin\Pluggable">Pluggable</abbr>::iterateProcessors</a>() &mdash; <em>Method in class <a href="Manticoresearch/Buddy/Core/Plugin/Pluggable.html"><abbr title="Manticoresearch\Buddy\Core\Plugin\Pluggable">Pluggable</abbr></a></em></dt>
                     <dd></dd><dt>$<a href="Manticoresearch/Buddy/Core/Process/BaseProcessor.html#property_isPaused">
 <abbr title="Manticoresearch\Buddy\Core\Process\BaseProcessor">BaseProcessor</abbr>#isPaused</a> &mdash; <em>Property in class <a href="Manticoresearch/Buddy/Core/Process/BaseProcessor.html"><abbr title="Manticoresearch\Buddy\Core\Process\BaseProcessor">BaseProcessor</abbr></a></em></dt>
-                    <dd></dd><dt><a href="Manticoresearch/Buddy/Core/Process/ProcessReader.html#method_isMessageComplete">
+                    <dd></dd><dt><a href="Manticoresearch/Buddy/Core/Process/BaseProcessor.html#method_isPaused">
+<abbr title="Manticoresearch\Buddy\Core\Process\BaseProcessor">BaseProcessor</abbr>::isPaused</a>() &mdash; <em>Method in class <a href="Manticoresearch/Buddy/Core/Process/BaseProcessor.html"><abbr title="Manticoresearch\Buddy\Core\Process\BaseProcessor">BaseProcessor</abbr></a></em></dt>
+                    <dd><p>Whether the process is suspended, so its messages and tickers are skipped</p></dd><dt><a href="Manticoresearch/Buddy/Core/Process/ProcessReader.html#method_isMessageComplete">
 <abbr title="Manticoresearch\Buddy\Core\Process\ProcessReader">ProcessReader</abbr>::isMessageComplete</a>() &mdash; <em>Method in class <a href="Manticoresearch/Buddy/Core/Process/ProcessReader.html"><abbr title="Manticoresearch\Buddy\Core\Process\ProcessReader">ProcessReader</abbr></a></em></dt>
                     <dd><p>Validate if the message is complete or not
 cuz sometimes Swoole may send it in the different packages</p></dd><dt><a href="Manticoresearch/Buddy/Core/Process/Worker.html#method_isRunning">
@@ -917,7 +919,9 @@ through here as well.</p></dd><dt>$<a href="Manticoresearch/Buddy/Core/Network/R
 <abbr title="Manticoresearch\Buddy\Core\Process\Process">Process</abbr>::startWorkers</a>() &mdash; <em>Method in class <a href="Manticoresearch/Buddy/Core/Process/Process.html"><abbr title="Manticoresearch\Buddy\Core\Process\Process">Process</abbr></a></em></dt>
                     <dd><p>Start all workers that is not running</p></dd><dt><a href="Manticoresearch/Buddy/Core/Process/Process.html#method_stopWorkers">
 <abbr title="Manticoresearch\Buddy\Core\Process\Process">Process</abbr>::stopWorkers</a>() &mdash; <em>Method in class <a href="Manticoresearch/Buddy/Core/Process/Process.html"><abbr title="Manticoresearch\Buddy\Core\Process\Process">Process</abbr></a></em></dt>
-                    <dd><p>Stop all workers that are running</p></dd><dt><a href="Manticoresearch/Buddy/Core/Process/Process.html#method_start">
+                    <dd><p>Stop all workers that are running</p></dd><dt><a href="Manticoresearch/Buddy/Core/Process/Process.html#method_setTickers">
+<abbr title="Manticoresearch\Buddy\Core\Process\Process">Process</abbr>::setTickers</a>() &mdash; <em>Method in class <a href="Manticoresearch/Buddy/Core/Process/Process.html"><abbr title="Manticoresearch\Buddy\Core\Process\Process">Process</abbr></a></em></dt>
+                    <dd><p>Set the tickers the processor process runs on its own timers once it starts</p></dd><dt><a href="Manticoresearch/Buddy/Core/Process/Process.html#method_start">
 <abbr title="Manticoresearch\Buddy\Core\Process\Process">Process</abbr>::start</a>() &mdash; <em>Method in class <a href="Manticoresearch/Buddy/Core/Process/Process.html"><abbr title="Manticoresearch\Buddy\Core\Process\Process">Process</abbr></a></em></dt>
                     <dd><p>Start the created process that will handle all actions</p></dd><dt><a href="Manticoresearch/Buddy/Core/Process/Process.html#method_stop">
 <abbr title="Manticoresearch\Buddy\Core\Process\Process">Process</abbr>::stop</a>() &mdash; <em>Method in class <a href="Manticoresearch/Buddy/Core/Process/Process.html"><abbr title="Manticoresearch\Buddy\Core\Process\Process">Process</abbr></a></em></dt>
