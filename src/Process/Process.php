@@ -15,12 +15,13 @@ namespace Manticoresearch\Buddy\Core\Process;
 use Exception;
 use Manticoresearch\Buddy\Core\Tool\Buddy;
 use Manticoresearch\Buddy\Core\Tool\Strings;
-use Swoole\Event;
 use Swoole\Process as SwooleProcess;
-use Swoole\Timer;
 
 /** @package Manticoresearch\Buddy\Core\Process */
 final class Process {
+	/** Shortest pipe wait, so a due ticker never asks for a zero or negative timeout */
+	private const MIN_WAIT_SECONDS = 0.001;
+
 	/** @var array<string,Worker> $workers */
 	protected array $workers = [];
 
@@ -147,24 +148,7 @@ final class Process {
 				$name = Buddy::getProcessName(Strings::classNameToIdentifier($processor::class));
 				swoole_set_process_name($name);
 				chdir(sys_get_temp_dir());
-				// Swoole runs event and timer callbacks as coroutines by default; keep
-				// them sequential, so a command never interleaves with a ticker
-				// suspended on a daemon request
-				swoole_async_set(['enable_coroutine' => false]);
-				Event::add(
-					$worker->pipe, static function () use ($worker, $processor) {
-						foreach (ProcessReader::read($worker) as $msg) {
-							/** @var string $msg */
-							$fn = $processor->parseMessage($msg);
-							if (!$fn) {
-								continue;
-							}
-							$fn();
-						}
-					}
-				);
-				self::startTickers($worker, $processor);
-				Event::wait();
+				self::serve($worker, $processor);
 			}, true, 2
 		);
 		return new static($process);
@@ -216,33 +200,58 @@ final class Process {
 	}
 
 	/**
-	 * Run every ticker of the processor on a timer inside its process, so
-	 * periodic work never travels through the pipe. A slow run only delays
-	 * the next one, missed ticks are skipped, and paused processors skip all.
+	 * Serve the processor in one plain loop: wait on the pipe until the next
+	 * ticker is due, run the commands that arrived, then the due tickers.
+	 * It stays outside coroutines on purpose: inside a Swoole server every
+	 * event and timer callback is a coroutine, so a ticker waiting on the
+	 * daemon would overlap with the next one, and processors could not fork
+	 * their workers, which Swoole forbids inside a coroutine.
+	 * A slow run only delays the next one, missed ticks are skipped, and a
+	 * paused processor skips its tickers.
 	 * @param SwooleProcess $worker
 	 * @param BaseProcessor $processor
 	 * @return void
 	 */
-	private static function startTickers(SwooleProcess $worker, BaseProcessor $processor): void {
+	private static function serve(SwooleProcess $worker, BaseProcessor $processor): void {
+		$tickers = $processor->getProcess()->tickers;
+		$dueAt = array_map(static fn (array $ticker): float => microtime(true) + $ticker[1], $tickers);
+		// Sibling processes keep the pipe open, so a lost supervisor shows only
+		// as a new parent pid; an orphan must not keep working next to the
+		// process that replaces it
 		$parentPid = posix_getppid();
-		foreach ($processor->getProcess()->tickers as [$fn, $period]) {
-			Timer::tick(
-				$period * 1000,
-				static function () use ($worker, $processor, $parentPid, $fn) {
-					// Sibling processes keep the pipe open, so a lost supervisor shows
-					// only as a new parent pid; an orphan must not keep doing the
-					// periodic work next to the process that replaces it
-					if (posix_getppid() !== $parentPid) {
-						$worker->exit(0);
-					}
+		while (posix_getppid() === $parentPid) {
+			if ($dueAt) {
+				$worker->setTimeout(max(self::MIN_WAIT_SECONDS, min($dueAt) - microtime(true)));
+			}
 
-					if ($processor->isPaused()) {
-						return;
-					}
+			self::handleMessages($worker, $processor);
+			foreach ($tickers as $i => [$fn, $period]) {
+				if (microtime(true) < $dueAt[$i]) {
+					continue;
+				}
 
+				if (!$processor->isPaused()) {
 					$fn();
 				}
-			);
+				$dueAt[$i] = microtime(true) + $period;
+			}
+		}
+	}
+
+	/**
+	 * Read the pipe once and run every complete command on the processor
+	 * @param SwooleProcess $worker
+	 * @param BaseProcessor $processor
+	 * @return void
+	 */
+	private static function handleMessages(SwooleProcess $worker, BaseProcessor $processor): void {
+		foreach (ProcessReader::read($worker) as $msg) {
+			/** @var string $msg */
+			$fn = $processor->parseMessage($msg);
+			if (!$fn) {
+				continue;
+			}
+			$fn();
 		}
 	}
 }
