@@ -19,9 +19,6 @@ use Swoole\Process as SwooleProcess;
 
 /** @package Manticoresearch\Buddy\Core\Process */
 final class Process {
-	/** Shortest pipe wait, so a due ticker never asks for a zero or negative timeout */
-	private const MIN_WAIT_SECONDS = 0.001;
-
 	/** @var array<string,Worker> $workers */
 	protected array $workers = [];
 
@@ -220,11 +217,7 @@ final class Process {
 		// process that replaces it
 		$parentPid = posix_getppid();
 		while (posix_getppid() === $parentPid) {
-			if ($dueAt) {
-				$worker->setTimeout(max(self::MIN_WAIT_SECONDS, min($dueAt) - microtime(true)));
-			}
-
-			self::handleMessages($worker, $processor);
+			self::handleMessages($worker, $processor, $dueAt ? min($dueAt) - microtime(true) : null);
 			foreach ($tickers as $i => [$fn, $period]) {
 				if (microtime(true) < $dueAt[$i]) {
 					continue;
@@ -239,12 +232,26 @@ final class Process {
 	}
 
 	/**
-	 * Read the pipe once and run every complete command on the processor
+	 * Wait for commands until the next ticker is due and run them on the processor
 	 * @param SwooleProcess $worker
 	 * @param BaseProcessor $processor
+	 * @param ?float $secondsToNextTick Null when the processor has no tickers,
+	 *  so the read blocks until a command arrives
 	 * @return void
 	 */
-	private static function handleMessages(SwooleProcess $worker, BaseProcessor $processor): void {
+	private static function handleMessages(
+		SwooleProcess $worker,
+		BaseProcessor $processor,
+		?float $secondsToNextTick
+	): void {
+		if ($secondsToNextTick !== null) {
+			// A ticker is already due: it runs first and the pipe waits for the next pass
+			if ($secondsToNextTick <= 0) {
+				return;
+			}
+			$worker->setTimeout($secondsToNextTick);
+		}
+
 		foreach (ProcessReader::read($worker) as $msg) {
 			/** @var string $msg */
 			$fn = $processor->parseMessage($msg);
